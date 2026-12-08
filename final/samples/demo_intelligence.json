@@ -1,0 +1,254 @@
+{
+  "description": "Synthetic provider responses for offline demonstration only. No real reputation data.",
+  "responses": {
+    "VirusTotal": {
+      "203.0.113.42": {
+        "status": 200,
+        "body": {
+          "data": {
+            "attributes": {
+              "last_analysis_date": 1796688000,
+              "last_analysis_stats": {
+                "malicious": 19,
+                "suspicious": 4,
+                "harmless": 27,
+                "undetected": 20
+              }
+            }
+          }
+        }
+      },
+      "198.51.100.10": {
+        "status": 200,
+        "body": {
+          "data": {
+            "attributes": {
+              "last_analysis_date": 1796688000,
+              "last_analysis_stats": {
+                "malicious": 0,
+                "suspicious": 0,
+                "harmless": 67,
+                "undetected": 3
+              }
+            }
+          }
+        }
+      },
+      "192.0.2.99": {
+        "status": 404
+      },
+      "192.0.2.44": {
+        "status": 429
+      },
+      "2001:db8::42": {
+        "status": 200,
+        "body": {
+          "data": {
+            "attributes": {
+              "last_analysis_date": 1796688000,
+              "last_analysis_stats": {
+                "malicious": 8,
+                "suspicious": 3,
+                "harmless": 30,
+                "undetected": 29
+              }
+            }
+          }
+        }
+      },
+      "example.org": {
+        "status": 200,
+        "body": {
+          "data": {
+            "attributes": {
+              "last_analysis_date": 1796688000,
+              "last_analysis_stats": {
+                "malicious": 0,
+                "suspicious": 0,
+                "harmless": 62,
+                "undetected": 8
+              }
+            }
+          }
+        }
+      },
+      "https://example.com/demo": {
+        "status": 200,
+        "body": {
+          "data": {
+            "attributes": {
+              "last_analysis_date": 1796688000,
+              "last_analysis_stats": {
+                "malicious": 6,
+                "suspicious": 2,
+                "harmless": 44,
+                "undetected": 18
+              }
+            }
+          }
+        }
+      },
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+        "status": 200,
+        "body": {
+          "data": {
+            "attributes": {
+              "last_analysis_date": 1796688000,
+              "last_analysis_stats": {
+                "malicious": 9,
+                "suspicious": 1,
+                "harmless": 0,
+                "undetected": 60
+              }
+            }
+          }
+        }
+      },
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+        "status": 200,
+        "body": {
+          "data": {
+            "attributes": {
+              "last_analysis_date": 1796688000,
+              "last_analysis_stats": {
+                "malicious": 9,
+                "suspicious": 1,
+                "harmless": 0,
+                "undetected": 60
+              }
+            }
+          }
+        }
+      },
+      "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc": {
+        "status": 200,
+        "body": {
+          "data": {
+            "attributes": {
+              "last_analysis_date": 1796688000,
+              "last_analysis_stats": {
+                "malicious": 0,
+                "suspicious": 0,
+                "harmless": 8,
+                "undetected": 62
+              }
+            }
+          }
+        }
+      }
+    },
+    "AbuseIPDB": {
+      "203.0.113.42": {
+        "status": 200,
+        "body": {
+          "data": {
+            "abuseConfidenceScore": 96,
+            "totalReports": 38,
+            "numDistinctUsers": 12,
+            "lastReportedAt": "2026-12-07T12:00:00Z"
+          }
+        }
+      },
+      "198.51.100.10": {
+        "status": 200,
+        "body": {
+          "data": {
+            "abuseConfidenceScore": 0,
+            "totalReports": 0,
+            "numDistinctUsers": 0,
+            "lastReportedAt": null
+          }
+        }
+      },
+      "192.0.2.99": {
+        "status": 404
+      },
+      "192.0.2.44": {
+        "status": 408
+      },
+      "2001:db8::42": {
+        "status": 200,
+        "body": {
+          "data": {
+            "abuseConfidenceScore": 60,
+            "totalReports": 9,
+            "numDistinctUsers": 4,
+            "lastReportedAt": "2026-12-07T12:00:00Z"
+          }
+        }
+      }
+    },
+    "OTX": {
+      "203.0.113.42": {
+        "status": 200,
+        "body": {
+          "pulse_info": {
+            "count": 7
+          }
+        }
+      },
+      "198.51.100.10": {
+        "status": 200,
+        "body": {
+          "pulse_info": {
+            "count": 0
+          }
+        }
+      },
+      "192.0.2.99": {
+        "status": 404
+      },
+      "192.0.2.44": {
+        "status": 503
+      },
+      "2001:db8::42": {
+        "status": 200,
+        "body": {
+          "pulse_info": {
+            "count": 2
+          }
+        }
+      },
+      "example.org": {
+        "status": 200,
+        "body": {
+          "pulse_info": {
+            "count": 0
+          }
+        }
+      },
+      "https://example.com/demo": {
+        "status": 200,
+        "body": {
+          "pulse_info": {
+            "count": 2
+          }
+        }
+      },
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+        "status": 200,
+        "body": {
+          "pulse_info": {
+            "count": 3
+          }
+        }
+      },
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+        "status": 200,
+        "body": {
+          "pulse_info": {
+            "count": 3
+          }
+        }
+      },
+      "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc": {
+        "status": 200,
+        "body": {
+          "pulse_info": {
+            "count": 0
+          }
+        }
+      }
+    }
+  }
+}
