@@ -11,6 +11,16 @@ MAX_INDICATOR_LENGTH = 4096
 MAX_LOG_BYTES = 256 * 1024
 _DOMAIN_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 _HASH_LENGTHS = {32: "md5", 40: "sha1", 64: "sha256"}
+_LOCAL_DOMAIN_SUFFIXES = (
+    ".localhost",
+    ".local",
+    ".internal",
+    ".home.arpa",
+    ".invalid",
+    ".test",
+    ".example",
+    ".onion",
+)
 
 
 @dataclass(frozen=True)
@@ -135,6 +145,23 @@ def validate_indicator(
             return Indicator(value.lower(), "hash", hash_algorithm=algorithm)
         raise ValueError("Enter a hexadecimal MD5, SHA-1, or SHA-256 hash.")
     raise ValueError("Select IP address, domain, URL, or file hash.")
+
+
+def live_lookup_limitation(indicator: Indicator) -> str | None:
+    """Identify targets that must stay local before any reputation request."""
+    if indicator.public_ip is False:
+        return "The IP address is private or reserved."
+    if indicator.kind == "url" and "?" in indicator.value:
+        return "Live URL lookups exclude URLs with query parameters."
+    if indicator.kind in ("domain", "url"):
+        host = (
+            urlsplit(indicator.value).hostname
+            if indicator.kind == "url"
+            else indicator.value
+        )
+        if host and host.endswith(_LOCAL_DOMAIN_SUFFIXES):
+            return "Live lookups exclude local and special-use names."
+    return None
 
 
 def validate_log_text(value: str | bytes) -> str:

@@ -5,7 +5,7 @@ from ipaddress import ip_address, ip_network
 from urllib.parse import urlsplit
 
 from mcp_client import Mode
-from validation import Indicator, validate_indicator
+from validation import Indicator, live_lookup_limitation, validate_indicator
 
 _DEMO_NETWORKS = tuple(
     ip_network(cidr)
@@ -69,10 +69,7 @@ def approved_lookups(targets: list[Indicator], mode: Mode) -> list[Lookup]:
     """List passive providers allowed for each validated indicator and mode."""
     lookups = []
     for index, indicator in enumerate(targets, 1):
-        if mode == "live" and indicator.public_ip is False:
-            continue
-        # URL query parameters can contain credentials or identifying information.
-        if mode == "live" and indicator.kind == "url" and "?" in indicator.value:
+        if mode == "live" and live_lookup_limitation(indicator):
             continue
         providers = []
         if mode == "demo" or indicator.kind in ("hash", "url"):

@@ -4,5 +4,7 @@ openai==2.54.0
 httpx==0.27.2
 python-dotenv==1.2.4
 jsonschema==4.26.0
+anyio==4.16.0
+referencing==0.37.0
 pytest==9.1.1
 streamlit==1.68.0

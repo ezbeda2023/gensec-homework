@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import base64
 import json
+import logging
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from functools import cache
@@ -14,7 +15,12 @@ import httpx
 from mcp.server.fastmcp import FastMCP
 
 from config import PROJECT_DIR, load_settings
-from validation import Indicator, IndicatorKind, validate_indicator
+from validation import (
+    Indicator,
+    IndicatorKind,
+    live_lookup_limitation,
+    validate_indicator,
+)
 
 Mode = Literal["demo", "live"]
 Provider = Literal["VirusTotal", "AbuseIPDB", "OTX"]
@@ -236,6 +242,10 @@ async def _lookup(
                 (fixture["status"], fixture.get("body", {})) if fixture else (404, {})
             )
         else:
+            limitation = live_lookup_limitation(indicator)
+            if limitation:
+                result.status, result.error = "unsupported", limitation
+                return result
             # VirusTotal documents scan and dataset inclusion for IP and domain report queries.
             if provider == "VirusTotal" and kind in {"ip", "domain"}:
                 result.status = "unsupported"
@@ -301,6 +311,8 @@ def main() -> None:
     """Start the stdio server. Demo is the default and never uses HTTP."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("demo", "live"), default="demo")
+    # HTTPX INFO records contain the full request URL, including OTX indicator paths.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     create_server(parser.parse_args().mode).run(transport="stdio")
 
 

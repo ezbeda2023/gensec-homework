@@ -30,7 +30,7 @@ from skill_loader import (
     load_skills,
     skill_context,
 )
-from validation import validate_indicator, validate_log_text
+from validation import live_lookup_limitation, validate_indicator, validate_log_text
 
 MAX_LOOKUPS = 6
 MAX_MODEL_TURNS = 8
@@ -459,14 +459,9 @@ async def investigate(
                     if log_text is None or enrich_logs:
                         lookups = approved_lookups(targets, mode)
                         if mode == "live" and not lookups and targets:
-                            if targets[0].public_ip is False:
-                                result.warnings.append(
-                                    "Live lookups require a public IP address."
-                                )
-                            elif targets[0].kind == "url" and "?" in targets[0].value:
-                                result.warnings.append(
-                                    "Live URL lookups exclude URLs with query parameters."
-                                )
+                            limitation = live_lookup_limitation(targets[0])
+                            if limitation:
+                                result.warnings.append(limitation)
                         await _collect_reputation(state, lookups, settings, use_llm)
             except TimeoutError:
                 result.warnings.append("Evidence collection reached its time limit.")

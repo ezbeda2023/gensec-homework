@@ -94,6 +94,29 @@ def test_pagination():
     assert session.list_tools.await_args_list[1].kwargs["params"].cursor == "next"
 
 
+def test_client_rejects_external_schema_reference():
+    """Fail closed when a schema would require fetching a remote document."""
+    schema = {
+        "type": "object",
+        "properties": {"value": {"$ref": "https://example.org/schema"}},
+    }
+    session = AsyncMock()
+    session.list_tools.return_value = ListToolsResult(
+        tools=[Tool(name="lookup", inputSchema=schema)]
+    )
+    routes = {}
+
+    async def run():
+        """Discover the schema and verify validation ends before any MCP call."""
+        await mcp_client._discover(session, "intelligence", routes)
+        with pytest.raises(MCPClientError) as error:
+            await mcp_client.MCPClient(routes).call("lookup", {"value": "fixture"})
+        assert error.value.code == "tool_discovery"
+        session.call_tool.assert_not_awaited()
+
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize(
     ("effect", "code"),
     [

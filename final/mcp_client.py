@@ -20,6 +20,8 @@ from mcp.client.stdio import stdio_client
 from mcp.shared.exceptions import McpError
 from mcp.types import PaginatedRequestParams, Tool
 from openai.types.chat import ChatCompletionFunctionToolParam
+from referencing import Registry
+from referencing.exceptions import Unresolvable
 
 from config import PROJECT_DIR
 
@@ -119,7 +121,14 @@ class MCPClient:
             raise MCPClientError(
                 "invalid_arguments", "Tool arguments must be valid JSON."
             ) from None
-        if not isinstance(arguments, dict) or not route.validator.is_valid(arguments):
+        try:
+            valid = isinstance(arguments, dict) and route.validator.is_valid(arguments)
+        except Unresolvable:
+            raise MCPClientError(
+                "tool_discovery",
+                "The tool input schema contains an unresolved reference.",
+            ) from None
+        if not valid:
             raise MCPClientError(
                 "invalid_arguments", f"Arguments do not match the schema for {name}."
             )
@@ -175,8 +184,9 @@ async def _discover(
                 raise MCPClientError(
                     "tool_discovery", "MCP published an invalid input schema."
                 ) from None
+            # Resolve schema references locally. Discovery must not authorize network access.
             routes[tool.name] = _Route(
-                source, session, tool, Draft202012Validator(schema)
+                source, session, tool, Draft202012Validator(schema, registry=Registry())
             )
         cursor = page.nextCursor
         if cursor is None:

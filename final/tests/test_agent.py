@@ -180,7 +180,8 @@ def test_lookup_policy_and_model_data_boundary():
     """Require eligible indicators and prevent provider prose from entering model context."""
     private = validate_indicator("192.168.1.2")
     query_url = validate_indicator("https://example.org/path?token=secret")
-    assert not approved_lookups([private, query_url], "live")
+    local_dns = validate_indicator("router.home.arpa")
+    assert not approved_lookups([private, query_url, local_dns], "live")
     targets, truncated = log_targets(
         [{"ip": "192.168.1.2"}, {"ip": "8.8.8.8"}, {"ip": "1.1.1.1"}], "live", 1
     )
