@@ -88,7 +88,8 @@ def public_label(value: str, kind: str) -> str:
     """Display URL authorities while keeping paths and queries out of reports."""
     if kind == "url":
         parsed = urlsplit(value)
-        return f"{parsed.scheme}://{parsed.netloc}/[redacted]"
+        authority = parsed.netloc.rsplit("@", 1)[-1]
+        return f"{parsed.scheme}://{authority}/[redacted]"
     return value
 
 

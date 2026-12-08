@@ -227,7 +227,12 @@ async def connect_mcp(mode: Mode = "demo") -> AsyncIterator[MCPClient]:
     finally:
         routes.clear()
         # Close without injecting investigation errors into the SDK task groups.
-        await stack.aclose()
+        try:
+            await stack.aclose()
+        except _TRANSPORT_ERRORS:
+            raise MCPClientError(
+                "connection", "An MCP session did not close cleanly."
+            ) from None
 
 
 async def _demo() -> None:

@@ -2,6 +2,22 @@
   "description": "Synthetic provider responses for offline demonstration only. No real reputation data.",
   "responses": {
     "VirusTotal": {
+      "192.0.2.45": {
+        "status": 200,
+        "body": {
+          "data": {
+            "attributes": {
+              "last_analysis_date": 1796688000,
+              "last_analysis_stats": {
+                "malicious": 0,
+                "suspicious": 0,
+                "harmless": 67,
+                "undetected": 3
+              }
+            }
+          }
+        }
+      },
       "203.0.113.42": {
         "status": 200,
         "body": {
@@ -138,6 +154,17 @@
       }
     },
     "AbuseIPDB": {
+      "192.0.2.45": {
+        "status": 200,
+        "body": {
+          "data": {
+            "abuseConfidenceScore": 96,
+            "totalReports": 38,
+            "numDistinctUsers": 12,
+            "lastReportedAt": "2026-12-07T12:00:00Z"
+          }
+        }
+      },
       "203.0.113.42": {
         "status": 200,
         "body": {
@@ -179,6 +206,9 @@
       }
     },
     "OTX": {
+      "192.0.2.45": {
+        "status": 429
+      },
       "203.0.113.42": {
         "status": 200,
         "body": {

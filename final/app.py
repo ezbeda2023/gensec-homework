@@ -1,13 +1,18 @@
 """Streamlit entry point for ThreatLens AI."""
 
 import asyncio
-import json
-from dataclasses import asdict
 
 import streamlit as st
 
 from agent import InvestigationResult, investigate
 from config import PROJECT_DIR, load_settings
+from report import (
+    WORKFLOW_LABELS,
+    build_report,
+    export_json,
+    export_markdown,
+    has_partial_results,
+)
 from validation import MAX_INDICATOR_LENGTH, MAX_LOG_BYTES
 
 _TYPES = {
@@ -23,16 +28,13 @@ _SAMPLES = {
     "Low-risk IP": ("ip", "198.51.100.10"),
     "Unknown reputation": ("ip", "192.0.2.99"),
     "Provider failures": ("ip", "192.0.2.44"),
+    "Conflicting evidence": ("ip", "192.0.2.45"),
+    "Unsupported log format": ("log", "Dec  8 18:05:00 lab sshd[123]: Failed password"),
     "Private IP": ("ip", "192.168.1.10"),
     "Invalid IP": ("ip", "999.2.3.4"),
     "IPv6 reputation": ("ip", "2001:db8::42"),
     "URL reputation": ("url", "https://example.com/demo"),
     "Suspicious authentication": ("log", None),
-}
-_WORKFLOWS = {
-    "deterministic": "Deterministic",
-    "llm": "LLM-driven",
-    "hybrid": "LLM + deterministic fallback",
 }
 _STYLES = """
 <style>
@@ -92,10 +94,12 @@ def _load_sample() -> None:
     st.session_state["mode"] = "demo"
     if kind == "log":
         st.session_state["log_source"] = "Paste text"
-        st.session_state["log_text"] = (PROJECT_DIR / "samples/auth.log").read_text(
-            encoding="utf-8"
+        st.session_state["log_text"] = (
+            (PROJECT_DIR / "samples/auth.log").read_text(encoding="utf-8")
+            if value is None
+            else value
         )
-        st.session_state["enrich_logs"] = True
+        st.session_state["enrich_logs"] = value is None
     else:
         st.session_state["indicator"] = value
 
@@ -179,7 +183,13 @@ def _case_controls() -> None:
             )
             enrich = False
 
-        llm_ready = not load_settings().missing_llm_settings
+        try:
+            llm_ready = not load_settings().missing_llm_settings
+        except (OSError, UnicodeError):
+            llm_ready = False
+            st.warning(
+                "Could not read final/.env. Check its permissions and UTF-8 encoding."
+            )
         use_llm = st.toggle(
             "Use OpenAI tool calling",
             value=llm_ready,
@@ -223,12 +233,21 @@ def _case_controls() -> None:
                 )
                 return
             st.session_state["result"] = result
-            progress.update(label="Investigation finished", state="complete")
+            if result.risk["status"] == "unavailable":
+                progress.update(
+                    label="Investigation ended with no risk assessment", state="error"
+                )
+            else:
+                progress.update(label="Investigation finished", state="complete")
 
 
-def _overview(result: InvestigationResult) -> None:
+def _overview(result: InvestigationResult, report: dict) -> None:
     """Show findings, scoring factors, and human review steps."""
     st.write(result.executive_summary)
+    if has_partial_results(report):
+        st.warning(
+            "Some investigation steps could not complete. Available evidence is shown below."
+        )
     if result.risk.get("status") == "scored":
         with st.expander("Risk calculation"):
             st.text(result.risk["formula"])
@@ -266,10 +285,13 @@ def _overview(result: InvestigationResult) -> None:
             st.write(f"- {action}")
     else:
         st.caption("No recommendations were returned.")
-    if result.warnings:
-        st.subheader("Limitations")
-        for warning in result.warnings:
-            st.warning(warning)
+    if report["limitations"]:
+        with st.expander(
+            "Limitations and errors",
+            expanded=has_partial_results(report) or result.risk["score"] is None,
+        ):
+            for limitation in report["limitations"]:
+                st.write(f"- {limitation}")
 
 
 def _intelligence(result: InvestigationResult) -> None:
@@ -323,40 +345,6 @@ def _activity(result: InvestigationResult) -> None:
             st.caption(event["decision"])
 
 
-def _report_preview(result: InvestigationResult) -> str:
-    """Build a readable snapshot of the current case for the report tab."""
-    lines = [
-        "## Investigation report",
-        "",
-        f"- **Investigation** {result.investigation_id}",
-        f"- **Recorded at** {result.timestamp}",
-        f"- **Subject** {result.indicator or _TYPES[result.kind]}",
-        f"- **Intelligence** {'Simulated' if result.mode == 'demo' else 'Live'}",
-        f"- **Workflow** {_WORKFLOWS[result.workflow]}",
-        "",
-        result.executive_summary,
-        "",
-        f"**Confidence** {result.risk['confidence'].capitalize()}",
-        "",
-    ]
-    groups = {
-        "Threat intelligence": [
-            f"{item['source']} — {item['status'].replace('_', ' ')}"
-            for item in result.intelligence
-        ],
-        "Authentication findings": [
-            f"{item['pattern'].replace('_', ' ')} — {item['ip']} ({item['failure_count']} failures)"
-            for item in (result.log_analysis or {}).get("findings", [])
-        ],
-        "Recommended actions": result.actions,
-        "Limitations": result.warnings,
-    }
-    for title, entries in groups.items():
-        if entries:
-            lines.extend([f"### {title}", "", *(f"- {entry}" for entry in entries), ""])
-    return "\n".join(lines)
-
-
 def _results(result: InvestigationResult | None) -> None:
     """Render the case assessment and four evidence views."""
     if result is None:
@@ -373,7 +361,8 @@ def _results(result: InvestigationResult | None) -> None:
     intelligence = (
         "Simulated intelligence" if result.mode == "demo" else "Live intelligence"
     )
-    st.caption(f"{intelligence} · {_WORKFLOWS[result.workflow]}")
+    st.caption(f"{intelligence} · {WORKFLOW_LABELS[result.workflow]}")
+    snapshot = build_report(result)
     with st.container(key="metrics"):
         risk, severity, confidence = st.columns(3)
         score = result.risk["score"]
@@ -384,26 +373,26 @@ def _results(result: InvestigationResult | None) -> None:
         ["Overview", "Threat Intelligence", "Agent Activity", "Report"]
     )
     with overview:
-        _overview(result)
+        _overview(result, snapshot)
     with intelligence_tab:
         _intelligence(result)
     with activity:
         _activity(result)
     with report:
-        snapshot = _report_preview(result)
-        st.markdown(snapshot)
+        markdown_content = export_markdown(snapshot)
+        st.markdown(markdown_content)
         filename = f"threatlens-{result.investigation_id[:8]}"
         markdown, json_download = st.columns(2)
         markdown.download_button(
             "Download Markdown",
-            snapshot,
+            markdown_content,
             f"{filename}.md",
             "text/markdown",
             on_click="ignore",
         )
         json_download.download_button(
             "Download JSON",
-            json.dumps(asdict(result), indent=2),
+            export_json(snapshot),
             f"{filename}.json",
             "application/json",
             on_click="ignore",

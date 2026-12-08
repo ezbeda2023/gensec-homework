@@ -328,7 +328,11 @@ async def _collect_reputation(
             state.result.warnings.append(
                 "The OpenAI workflow was unavailable or timed out."
             )
-        if not completed:
+        if (
+            not completed
+            and len(state.attempted) < MAX_LOOKUPS
+            and any(lookup not in state.attempted for lookup in lookups)
+        ):
             state.result.warnings.append(
                 "Deterministic fallback continued reputation collection."
             )
@@ -425,7 +429,13 @@ async def investigate(
         targets.append(target)
 
     result = InvestigationResult(kind, indicator, mode)
-    settings = load_settings()
+    try:
+        settings = load_settings()
+    except (OSError, UnicodeError):
+        settings = Settings()
+        result.warnings.append(
+            "Could not read final/.env. Check its permissions and UTF-8 encoding."
+        )
     try:
         async with asyncio.timeout(INVESTIGATION_SECONDS), connect_mcp(mode) as client:
             result.available_tools = client.tool_sources()
@@ -448,10 +458,15 @@ async def investigate(
                                 )
                     if log_text is None or enrich_logs:
                         lookups = approved_lookups(targets, mode)
-                        if not lookups and targets and targets[0].kind == "url":
-                            result.warnings.append(
-                                "Live URL lookups exclude nonpublic hosts and query parameters."
-                            )
+                        if mode == "live" and not lookups and targets:
+                            if targets[0].public_ip is False:
+                                result.warnings.append(
+                                    "Live lookups require a public IP address."
+                                )
+                            elif targets[0].kind == "url" and "?" in targets[0].value:
+                                result.warnings.append(
+                                    "Live URL lookups exclude URLs with query parameters."
+                                )
                         await _collect_reputation(state, lookups, settings, use_llm)
             except TimeoutError:
                 result.warnings.append("Evidence collection reached its time limit.")
