@@ -1,0 +1,8 @@
+# Synthetic OpenSSH authentication log for ThreatLens AI
+2026-12-08T12:00:00Z demo-ssh sshd[1001]: Failed password for invalid user demo-admin from 203.0.113.42 port 41001 ssh2
+2026-12-08T12:00:35Z demo-ssh sshd[1002]: Failed password for invalid user demo-admin from 203.0.113.42 port 41002 ssh2
+2026-12-08T12:01:10Z demo-ssh sshd[1003]: Failed password for invalid user demo-admin from 203.0.113.42 port 41003 ssh2
+2026-12-08T12:02:03Z demo-ssh sshd[1004]: Failed password for invalid user demo-admin from 203.0.113.42 port 41004 ssh2
+2026-12-08T12:02:30Z demo-ssh sshd[1005]: Failed password for invalid user demo-admin from 203.0.113.42 port 41005 ssh2
+2026-12-08T12:03:05Z demo-ssh sshd[1006]: Accepted password for demo-admin from 203.0.113.42 port 41006 ssh2
+2026-12-08T12:04:00Z demo-ssh sshd[1007]: Accepted publickey for demo-user from 198.51.100.10 port 41007 ssh2
